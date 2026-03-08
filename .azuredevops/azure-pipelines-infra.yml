@@ -1,0 +1,33 @@
+trigger: none
+
+parameters:
+  - name: environment
+    type: string
+    default: dev
+    values:
+      - dev
+      - prod
+
+variables:
+  azureServiceConnection: 'azure-devops-ts-lab-conn'
+  resourceGroupName: 'rg-lab-${{ parameters.environment }}'
+  location: 'Central India'
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+
+  - task: AzureCLI@2
+    inputs:
+      azureSubscription: '$(azureServiceConnection)'
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        az group create --name $(resourceGroupName) --location "$(location)"
+        az deployment group create \
+          --resource-group $(resourceGroupName) \
+          --template-file infra/main.bicep \
+          --parameters environment=${{ parameters.environment }} location="$(location)"
+    displayName: 'Deploy Azure infrastructure with Bicep'
